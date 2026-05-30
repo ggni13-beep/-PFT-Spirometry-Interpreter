@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>肺功能簡易判讀 PFT Interpreter</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: #f6f8fb;
+      margin: 0;
+      padding: 20px;
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      text-align: center;
+      color: #0f766e;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #6b7280;
+      margin-bottom: 24px;
+      font-size: 15px;
+    }
+
+    .section-title {
+      margin-top: 24px;
+      padding-left: 10px;
+      border-left: 5px solid #0f766e;
+      font-weight: 700;
+      font-size: 18px;
+      color: #0f766e;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #0f766e;
+      box-shadow: 0 0 0 3px rgba(15,118,110,0.15);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 26px;
+      padding: 14px;
+      background: #0f766e;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #115e59;
+    }
+
+    .result {
+      margin-top: 26px;
+      padding: 20px;
+      border-radius: 16px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+    }
+
+    .result h2 {
+      margin-top: 0;
+      color: #0f766e;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      margin: 4px 4px 8px 0;
+    }
+
+    .normal {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .warning {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .danger {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .info {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .note {
+      margin-top: 16px;
+      padding: 14px;
+      background: #f9fafb;
+      border-left: 4px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.6;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 10px;
+      text-align: left;
+    }
+
+    th {
+      background: #f3f4f6;
+    }
+
+    .small {
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+
+    .footer {
+      margin-top: 28px;
+      font-size: 13px;
+      color: #6b7280;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>🫁 肺功能簡易判讀</h1>
+    <div class="subtitle">
+      PFT / Spirometry Quick Interpreter｜RT 臨床速查版
+    </div>
+
+    <div class="section-title">① 基本數值</div>
+    <div class="grid">
+      <div>
+        <label>FEV₁ 實測值 L</label>
+        <input type="number" step="0.01" id="fev1" placeholder="例如 1.25">
+      </div>
+      <div>
+        <label>FVC 實測值 L</label>
+        <input type="number" step="0.01" id="fvc" placeholder="例如 2.10">
+      </div>
+      <div>
+        <label>FEV₁ / FVC 實測值 %</label>
+        <input type="number" step="0.1" id="ratio" placeholder="例如 59">
+      </div>
+    </div>
+
+    <div class="section-title">② Predicted / LLN</div>
+    <div class="grid">
+      <div>
+        <label>FEV₁ % predicted</label>
+        <input type="number" step="0.1" id="fev1Pred" placeholder="例如 55">
+      </div>
+      <div>
+        <label>FVC % predicted</label>
+        <input type="number" step="0.1" id="fvcPred" placeholder="例如 68">
+      </div>
+      <div>
+        <label>FEV₁ / FVC LLN %</label>
+        <input type="number" step="0.1" id="ratioLLN" placeholder="例如 70 或報告上的 LLN">
+      </div>
+      <div>
+        <label>FVC LLN L</label>
+        <input type="number" step="0.01" id="fvcLLN" placeholder="例如 2.50">
+      </div>
+    </div>
+
+    <div class="section-title">③ 選填：z-score</div>
+    <div class="grid">
+      <div>
+        <label>FEV₁ z-score</label>
+        <input type="number" step="0.01" id="fev1Z" placeholder="例如 -2.1，可不填">
+      </div>
+      <div>
+        <label>FVC z-score</label>
+        <input type="number" step="0.01" id="fvcZ" placeholder="例如 -1.8，可不填">
+      </div>
+      <div>
+        <label>FEV₁/FVC z-score</label>
+        <input type="number" step="0.01" id="ratioZ" placeholder="例如 -2.0，可不填">
+      </div>
+    </div>
+
+    <button onclick="interpretPFT()">開始判讀</button>
+
+    <div id="output" class="result" style="display:none;"></div>
+
+    <div class="note">
+      <strong>📌 使用說明：</strong><br>
+      1. 若報告有 LLN 或 z-score，建議優先使用。<br>
+      2. 若沒有 LLN，可先輸入 70 作為 FEV₁/FVC 的臨床簡化參考，但老人與年輕人可能誤判。<br>
+      3. 限制型不能只靠 FVC 確診，需 TLC 下降才能確認。<br>
+      4. 本工具適合教學與快速初判，正式報告仍需醫師與完整肺功能資料判讀。
+    </div>
+
+    <div class="footer">
+      Based on ATS/ERS interpretive strategy concepts. Designed for bedside teaching and RT education.
+    </div>
+  </div>
+
+  <script>
+    function getValue(id) {
+      const value = document.getElementById(id).value;
+      return value === "" ? null : parseFloat(value);
+    }
+
+    function severityByZ(z) {
+      if (z === null || isNaN(z)) return null;
+
+      if (z > -1.645) {
+        return {
+          label: "正常範圍",
+          className: "normal",
+          text: "z-score > -1.645，屬正常範圍。"
+        };
+      } else if (z <= -1.645 && z > -2.5) {
+        return {
+          label: "輕度 impairment",
+          className: "warning",
+          text: "z-score 介於 -1.645 到 -2.5，屬輕度下降。"
+        };
+      } else if (z <= -2.5 && z > -4) {
+        return {
+          label: "中度 impairment",
+          className: "danger",
+          text: "z-score 介於 -2.5 到 -4，屬中度下降。"
+        };
+      } else {
+        return {
+          label: "重度 impairment",
+          className: "danger",
+          text: "z-score < -4，屬重度下降。"
+        };
+      }
+    }
+
+    function severityByFEV1Pred(percent) {
+      if (percent === null || isNaN(percent)) return null;
+
+      if (percent >= 70) {
+        return {
+          label: "輕度或接近正常",
+          className: "warning",
+          text: "FEV₁ ≥ 70% predicted。傳統分級屬輕度或接近正常。"
+        };
+      } else if (percent >= 60) {
+        return {
+          label: "中度",
+          className: "warning",
+          text: "FEV₁ 60–69% predicted。傳統分級屬中度。"
+        };
+      } else if (percent >= 50) {
+        return {
+          label: "中重度",
+          className: "danger",
+          text: "FEV₁ 50–59% predicted。傳統分級屬中重度。"
+        };
+      } else if (percent >= 35) {
+        return {
+          label: "重度",
+          className: "danger",
+          text: "FEV₁ 35–49% predicted。傳統分級屬重度。"
+        };
+      } else {
+        return {
+          label: "極重度",
+          className: "danger",
+          text: "FEV₁ < 35% predicted。傳統分級屬極重度。"
+        };
+      }
+    }
+
+    function interpretPFT() {
+      const fev1 = getValue("fev1");
+      const fvc = getValue("fvc");
+      const ratio = getValue("ratio");
+
+      const fev1Pred = getValue("fev1Pred");
+      const fvcPred = getValue("fvcPred");
+      const ratioLLN = getValue("ratioLLN");
+      const fvcLLN = getValue("fvcLLN");
+
+      const fev1Z = getValue("fev1Z");
+      const fvcZ = getValue("fvcZ");
+      const ratioZ = getValue("ratioZ");
+
+      const output = document.getElementById("output");
+
+      if (ratio === null || ratioLLN === null) {
+        output.style.display = "block";
+        output.innerHTML = `
+          <h2>⚠️ 請輸入必要欄位</h2>
+          <p>至少需要輸入 <strong>FEV₁/FVC 實測值</strong> 與 <strong>FEV₁/FVC LLN</strong> 才能判讀阻塞型。</p>
+        `;
+        return;
+      }
+
+      let obstruction = false;
+      let lowFVC = false;
+      let pattern = "";
+      let patternClass = "";
+      let explanation = "";
+
+      obstruction = ratio < ratioLLN;
+
+      if (fvc !== null && fvcLLN !== null) {
+        lowFVC = fvc < fvcLLN;
+      } else if (fvcPred !== null) {
+        lowFVC = fvcPred < 80;
+      }
+
+      if (!obstruction && !lowFVC) {
+        pattern = "大致正常 spirometry";
+        patternClass = "normal";
+        explanation = `
+          FEV₁/FVC 未低於 LLN，且 FVC 未明顯下降。整體較符合正常肺量計結果。
+        `;
+      } else if (obstruction && !lowFVC) {
+        pattern = "阻塞型通氣障礙";
+        patternClass = "danger";
+        explanation = `
+          FEV₁/FVC 低於 LLN，代表氣流受限，常見於 COPD、氣喘、支氣管擴張等阻塞型疾病。
+        `;
+      } else if (!obstruction && lowFVC) {
+        pattern = "疑似限制型通氣障礙";
+        patternClass = "warning";
+        explanation = `
+          FEV₁/FVC 正常或偏高，但 FVC 低於 LLN 或明顯下降。這是限制型型態的線索，但限制型需 TLC 下降才能確診。
+        `;
+      } else if (obstruction && lowFVC) {
+        pattern = "可能混合型或阻塞合併 air trapping";
+        patternClass = "danger";
+        explanation = `
+          FEV₁/FVC 低於 LLN 且 FVC 也下降。可能是混合型通氣障礙，也可能是嚴重阻塞造成 air trapping 使 FVC 下降。建議看 TLC、RV/TLC 確認。
+        `;
+      }
+
+      let severity = null;
+      let severitySource = "";
+
+      if (fev1Z !== null && !isNaN(fev1Z)) {
+        severity = severityByZ(fev1Z);
+        severitySource = "依 FEV₁ z-score 分級";
+      } else {
+        severity = severityByFEV1Pred(fev1Pred);
+        severitySource = "依傳統 FEV₁ % predicted 分級";
+      }
+
+      let ratioComment = "";
+      if (ratioZ !== null && !isNaN(ratioZ)) {
+        if (ratioZ < -1.645) {
+          ratioComment = "FEV₁/FVC z-score < -1.645，也支持阻塞型判讀。";
+        } else {
+          ratioComment = "FEV₁/FVC z-score 未低於 -1.645，未明顯支持阻塞。";
+        }
+      }
+
+      let fvcComment = "";
+      if (fvcZ !== null && !isNaN(fvcZ)) {
+        if (fvcZ < -1.645) {
+          fvcComment = "FVC z-score < -1.645，代表 FVC 低於正常下限。";
+        } else {
+          fvcComment = "FVC z-score 未低於 -1.645，FVC 尚在正常範圍。";
+        }
+      }
+
+      output.style.display = "block";
+      output.innerHTML = `
+        <h2>判讀結果</h2>
+
+        <div>
+          <span class="badge ${patternClass}">${pattern}</span>
+          ${severity ? `<span class="badge ${severity.className}">${severity.label}</span>` : ""}
+        </div>
+
+        <p>${explanation}</p>
+
+        ${severity ? `
+          <p><strong>嚴重度：</strong>${severity.text}<br>
+          <span class="small">使用方式：${severitySource}</span></p>
+        ` : `
+          <p><strong>嚴重度：</strong>未輸入 FEV₁ z-score 或 FEV₁ % predicted，無法分級。</p>
+        `}
+
+        <table>
+          <tr>
+            <th>項目</th>
+            <th>輸入值</th>
+            <th>判讀提示</th>
+          </tr>
+          <tr>
+            <td>FEV₁/FVC</td>
+            <td>${ratio}%</td>
+            <td>${obstruction ? "低於 LLN，支持阻塞型" : "未低於 LLN"}</td>
+          </tr>
+          <tr>
+            <td>FVC</td>
+            <td>${fvc !== null ? fvc + " L" : fvcPred !== null ? fvcPred + "% predicted" : "未輸入"}</td>
+            <td>${lowFVC ? "FVC 下降，需考慮限制或 air trapping" : "FVC 未明顯下降"}</td>
+          </tr>
+          <tr>
+            <td>FEV₁</td>
+            <td>${fev1 !== null ? fev1 + " L" : fev1Pred !== null ? fev1Pred + "% predicted" : "未輸入"}</td>
+            <td>${severity ? severity.label : "未分級"}</td>
+          </tr>
+        </table>
+
+        <div class="note">
+          <strong>臨床提醒：</strong><br>
+          ${ratioComment ? "・" + ratioComment + "<br>" : ""}
+          ${fvcComment ? "・" + fvcComment + "<br>" : ""}
+          ・限制型需要 TLC < LLN 才能確診，單靠 FVC 下降只能說「疑似限制」。<br>
+          ・FEV₁/FVC 固定小於 70% 是簡化臨床規則，但 ATS/ERS 更建議依年齡、身高、性別、族群校正後的 LLN / z-score 判讀。<br>
+          ・若有 bronchodilator test，需比較吸入支氣管擴張劑前後 FEV₁ 或 FVC 變化。
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
